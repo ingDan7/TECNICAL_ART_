@@ -2,60 +2,50 @@ import maya.cmds as cmds
 from carro_rig_utils import NOMBRES_ESTANDAR
 
 class ModuloJerarquia:
-    """Maneja la organización y jerarquía del rig"""
+    """Maneja la organización final del rig"""
     
     def __init__(self, core):
         self.core = core
     
     def organizar_jerarquia(self):
-        """Organiza todos los elementos en jerarquía limpia"""
-        print("📁 Organizando jerarquía...")
+        print("📁 Organizando jerarquía final...")
         
-        try:
-            # Grupo principal
-            rig_grp = cmds.group(empty=True, name=NOMBRES_ESTANDAR["grupo_rig"]) 
+        rig_grp = NOMBRES_ESTANDAR.get("grupo_rig", "AUTO_RIG")
+        if not cmds.objExists(rig_grp): cmds.group(em=True, name=rig_grp)
+        
+        # Subgrupos
+        joints_grp = "JOINTS_SYSTEM"
+        ctrls_grp = "CONTROLES_SYSTEM"
+        
+        if not cmds.objExists(joints_grp): cmds.group(em=True, n=joints_grp, p=rig_grp)
+        if not cmds.objExists(ctrls_grp): cmds.group(em=True, n=ctrls_grp, p=rig_grp)
+        
+        # 1. Mover Joints
+        if cmds.objExists("joint_1"): 
+            cmds.parent("joint_1", joints_grp)
+            cmds.setAttr("joint_1.visibility", 0) # Ocultar cadena deformación
             
-            # Grupo de joints
-            joints_grp = cmds.group(empty=True, name="JOINTS_GRP")
-            self._organizar_joints(joints_grp)
-            
-            # Grupo de controles
-            controles_grp = cmds.group(empty=True, name="CONTROLES_GRP")
-            self._organizar_controles(controles_grp)
-            
-            # Jerarquía final
-            cmds.parent(joints_grp, rig_grp)
-            cmds.parent(controles_grp, rig_grp)
-            
-            # Ocultar cadena de deformación
-            if cmds.objExists("joint_1"):
-                cmds.setAttr("joint_1.visibility", 0)
-            
-            print("✅ Jerarquía organizada")
-            return True
-            
-        except Exception as e:
-            print(f"❌ Error organizando jerarquía: {e}")
-            return False
-    
-    def _organizar_joints(self, joints_grp):
-        """Organiza joints en grupo"""
-        for obj in ["joint_1", "drv_joint_1"]:
-            if cmds.objExists(obj):
-                try: cmds.parent(obj, joints_grp)
-                except: pass
-    
-    def _organizar_controles(self, controles_grp):
-        """Organiza controles en grupo"""
-        if 'global' in self.core.controles:
-            try:
-                cmds.parent(self.core.controles['global']['grp'], controles_grp)
+        if cmds.objExists("drv_joint_11"): 
+            cmds.parent("drv_joint_11", joints_grp)
+            # La cadena driver se deja visible u oculta según prefieras (generalmente "Reference")
+            cmds.setAttr("drv_joint_11.overrideEnabled", 1)
+            cmds.setAttr("drv_joint_11.overrideDisplayType", 2) # Referencia
+
+        # 2. Mover Controles
+        # Mover Root Global (mov_11)
+        if "mov_11" in self.core.controles:
+            try: cmds.parent(self.core.controles["mov_11"]['grp'], ctrls_grp)
             except: pass
             
-            # Parentear controles individuales al global
-            global_ctrl = self.core.controles['global']['ctrl']
-            for i in range(1, 12):
-                if i in self.core.controles:
-                    try:
-                        cmds.parent(self.core.controles[i]['grp'], global_ctrl)
+        # Mover los Grupos de Skin (Cuadrados) que quedaron sueltos en TEMP
+        # Los controles de Movimiento ya son hijos del Root Global
+        if cmds.objExists("TEMP_CONTROLES_GRP"):
+            hijos = cmds.listRelatives("TEMP_CONTROLES_GRP", children=True) or []
+            if hijos:
+                for h in hijos:
+                    try: cmds.parent(h, ctrls_grp)
                     except: pass
+            cmds.delete("TEMP_CONTROLES_GRP")
+
+        print("✅ Jerarquía organizada")
+        return True

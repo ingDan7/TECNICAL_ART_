@@ -1,4 +1,9 @@
+
+
+
+
 import maya.cmds as cmds
+import traceback
 
 class CarroRigUI:
     def __init__(self):
@@ -10,205 +15,187 @@ class CarroRigUI:
         self.on_limpiar_rig = self._callback_no_definido
         self.on_verificar_escena = self._callback_no_definido
         
-        print("🎨 CarroRigUI inicializado")
+        print("🎨 CarroRigUI Estilo Moderno inicializado")
     
     def _callback_no_definido(self):
         """Callback por defecto cuando no está definido"""
         cmds.confirmDialog(
             title="Función No Disponible", 
-            message="❌ Esta función no está configurada\n\nConecta los callbacks usando:\nui.on_crear_rig = mi_funcion",
+            message="❌ Esta función no está configurada aún.",
             button=["OK"]
         )
+
+    def show_message(self, msg, success=True):
+        """Mensaje flotante estilo moderno"""
+        color = (0.2, 0.8, 0.2) if success else (0.9, 0.5, 0.2)
+        cmds.inViewMessage(amg=f"<hl>{msg}</hl>", pos='midCenter', fade=True, fadeStayTime=1500, backColor=color, fadeOutTime=1000)
     
     def mostrar_interfaz_principal(self):
-        """Muestra la interfaz principal"""
-        # Cerrar ventana existente
+        """Construye la interfaz gráfica"""
+        # 1. Gestión de ventana
         if cmds.window(self.window_name, exists=True):
             cmds.deleteUI(self.window_name)
         
-        # Crear ventana principal
         window = cmds.window(
             self.window_name, 
-            title="🚗 Rig de Carro - Sistema Coordinado", 
-            width=400, 
+            title="🛠️ AXIOMA RIG SYSTEM", 
+            width=420, 
             height=500,
-            sizeable=False
+            sizeable=True
         )
         
-        main_layout = cmds.columnLayout(adj=True, rowSpacing=10)
+        # 2. Scroll Layout (Crucial para consistencia)
+        scroll = cmds.scrollLayout(childResizable=True, verticalScrollBarThickness=10)
+        main_layout = cmds.columnLayout(adjustableColumn=True, parent=scroll)
         
-        # ==================== HEADER ====================
-        cmds.text(label="SISTEMA COORDINADO DE RIG PARA CARROS", font="boldLabelFont", height=30)
-        cmds.separator(h=10, style="in")
+        # ==================== HEADER (Estilo Axioma) ====================
+        header_layout = cmds.columnLayout(adjustableColumn=True, parent=main_layout, backgroundColor=(0.15, 0.15, 0.15))
+        cmds.separator(height=10, style='none', parent=header_layout)
+        cmds.text(label="SISTEMA DE RIG", height=30, align="center", font="fixedWidthFont", parent=header_layout)
+        cmds.text(label="AUTOMATIZACIÓN DE CHASIS Y RUEDAS", height=20, align="center", font="smallPlainLabelFont", parent=header_layout)
+        cmds.separator(height=10, style='none', parent=header_layout)
+        
+        cmds.separator(height=15, style='in', parent=main_layout)
         
         # ==================== DIAGNÓSTICO ====================
         cmds.frameLayout(
             label="🔍 DIAGNÓSTICO DE ESCENA", 
-            collapse=False,
-            marginWidth=10,
-            marginHeight=10
+            collapse=False, collapsable=True,
+            marginWidth=15, marginHeight=10,
+            backgroundColor=(0.2, 0.25, 0.3), # Azul muy oscuro
+            parent=main_layout
         )
-        diag_layout = cmds.columnLayout(adj=True, rowSpacing=5)
         
+        cmds.columnLayout(adj=True)
+        
+        cmds.text(
+            label="Antes de crear el rig, verifica que el chasis y las ruedas tengan los nombres correctos.", 
+            align="center", wordWrap=True, font="smallPlainLabelFont"
+        )
+        cmds.separator(height=10, style='none')
+
         cmds.button(
-            label="VERIFICAR ESTADO DE ESCENA", 
-            bgc=(0.2, 0.5, 0.8),
-            height=35,
+            label="📋 VERIFICAR ESTADO", 
+            bgc=(0.2, 0.6, 1.0), # Azul brillante
+            height=45,
             command=lambda *_: self.on_verificar_escena()
         )
-        cmds.text(
-            label="Analiza la escena y detecta geometrías", 
-            align="center", 
-            font="smallPlainLabelFont"
-        )
-        cmds.setParent("..")
-        cmds.setParent("..")
         
-        cmds.separator(h=10, style="in")
+        cmds.setParent("..") # Close column
+        cmds.setParent("..") # Close frame
         
-        # ==================== RIG PRINCIPAL ====================
+        cmds.separator(height=20, style='none', parent=main_layout)
+        
+        # ==================== RIG PRINCIPAL (Action Area) ====================
         cmds.frameLayout(
-            label="🛠️ RIG PRINCIPAL", 
-            collapse=False,
-            marginWidth=10,
-            marginHeight=10
+            label="⚡ ACCIONES PRINCIPALES", 
+            collapse=False, collapsable=True,
+            marginWidth=15, marginHeight=10,
+            backgroundColor=(0.2, 0.2, 0.2),
+            parent=main_layout
         )
-        rig_layout = cmds.columnLayout(adj=True, rowSpacing=5)
+        cmds.columnLayout(adj=True)
         
-        # Botón principal - Crear Rig
+        # Botón principal (Estilo Naranja igual que 'Emerger')
         cmds.button(
             label="🎯 CREAR RIG COMPLETO", 
-            bgc=(0.3, 0.7, 0.3),
-            height=45,
+            bgc=(0.9, 0.6, 0.1), # Naranja Axioma
+            height=60, # Extra grande
             command=lambda *_: self.on_crear_rig()
         )
-        cmds.text(
-            label="Crea el sistema completo de doble cadena", 
-            align="center", 
-            font="smallPlainLabelFont"
-        )
         
-        cmds.separator(h=5, style="none")
+        cmds.separator(height=15, style='in')
         
-        # Botón secundario - Ajustar
+        # Botones secundarios en Grid
+        cmds.rowLayout(numberOfColumns=2, columnWidth2=(180, 180), adjustableColumn=1)
+        
         cmds.button(
-            label="🔧 AJUSTAR RIG EXISTENTE", 
-            bgc=(0.8, 0.6, 0.2),
-            height=35,
+            label="🔧 RE-AJUSTAR", 
+            bgc=(0.8, 0.7, 0.2), # Amarillo
+            height=40,
             command=lambda *_: self.on_ajustar_rig()
         )
         
-        # Botón peligroso - Limpiar
         cmds.button(
-            label="🗑️ LIMPIAR RIG", 
-            bgc=(0.8, 0.3, 0.3),
-            height=30,
+            label="🗑️ ELIMINAR RIG", 
+            bgc=(0.8, 0.3, 0.3), # Rojo
+            height=40,
             command=lambda *_: self.on_limpiar_rig()
         )
-        cmds.text(
-            label="Elimina todos los elementos del rig", 
-            align="center", 
-            font="smallPlainLabelFont"
-        )
         
-        cmds.setParent("..")
-        cmds.setParent("..")
+        cmds.setParent("..") # Close row
+        cmds.setParent("..") # Close column
+        cmds.setParent("..") # Close frame
         
-        cmds.separator(h=10, style="in")
+        cmds.separator(height=20, style='none', parent=main_layout)
         
-        # ==================== INFORMACIÓN ====================
+        # ==================== INFORMACIÓN TÉCNICA ====================
         cmds.frameLayout(
-            label="📋 INFORMACIÓN DEL SISTEMA", 
-            collapse=True,
-            marginWidth=10,
-            marginHeight=5
+            label="ℹ️ INFO TÉCNICA", 
+            collapse=True, collapsable=True,
+            marginWidth=15, marginHeight=10,
+            parent=main_layout
         )
-        info_layout = cmds.columnLayout(adj=True, rowSpacing=3)
+        cmds.columnLayout(adj=True)
         
-        cmds.text(label="• Busca automáticamente:", align="left", font="smallPlainLabelFont")
-        cmds.text(label="  - axioma_carro (chasis)", align="left", font="smallPlainLabelFont")
-        cmds.text(label="  - 4 ruedas con nombres estándar", align="left", font="smallPlainLabelFont")
-        cmds.text(label="  - Ejes delantero/trasero", align="left", font="smallPlainLabelFont")
+        info_text = (
+            "• Estructura Requerida:\n"
+            "  - Geometría: 'axioma_carro'\n"
+            "  - Ruedas: Nombres estándar\n\n"
+            "• Sistema Generado:\n"
+            "  - 10 Joints Deformación\n"
+            "  - 11 Joints Drivers\n"
+            "  - Controles NURBS"
+        )
+        cmds.text(label=info_text, align="left", font="smallPlainLabelFont")
         
-        cmds.separator(h=5, style="none")
-        
-        cmds.text(label="• Crea sistema de doble cadena:", align="left", font="smallPlainLabelFont")
-        cmds.text(label="  - 10 joints de deformación", align="left", font="smallPlainLabelFont")
-        cmds.text(label="  - 11 joints drivers", align="left", font="smallPlainLabelFont")
-        cmds.text(label="  - Controles de animación", align="left", font="smallPlainLabelFont")
-        
-        cmds.setParent("..")
-        cmds.setParent("..")
+        cmds.setParent("..") # Close column
+        cmds.setParent("..") # Close frame
         
         # ==================== FOOTER ====================
-        cmds.separator(h=10, style="none")
+        cmds.separator(height=20, style='none', parent=main_layout)
         cmds.button(
-            label="CERRAR", 
-            bgc=(0.5, 0.5, 0.5),
-            height=25,
+            label="CERRAR VENTANA", 
+            bgc=(0.4, 0.4, 0.4),
+            height=30,
             command=lambda *_: cmds.deleteUI(window)
         )
+        cmds.separator(height=10, style='none', parent=main_layout)
         
-        # Mostrar ventana
+        # Mostrar y centrar
         cmds.showWindow(window)
-        
-        # Centrar ventana
         self._centrar_ventana(window)
     
     def _centrar_ventana(self, window):
         """Centra la ventana en la pantalla"""
         try:
-            # Obtener dimensiones de la ventana
             width = cmds.window(window, q=True, width=True)
             height = cmds.window(window, q=True, height=True)
-            
-            # Obtener dimensiones del área de trabajo
             main_window = cmds.window("MayaWindow", q=True, width=True, height=True)
-            
-            # Calcular posición centrada
             x = (main_window - width) // 2
             y = (main_window - height) // 2
-            
-            # Posicionar ventana
             cmds.window(window, e=True, topLeftCorner=[x, y])
-            
         except Exception:
-            pass  # Si falla el centrado, no es crítico
+            pass
     
     def conectar_callbacks(self, crear_rig=None, ajustar_rig=None, limpiar_rig=None, verificar_escena=None):
         """Conecta las funciones callback a los botones"""
-        if crear_rig:
-            self.on_crear_rig = crear_rig
-        if ajustar_rig:
-            self.on_ajustar_rig = ajustar_rig
-        if limpiar_rig:
-            self.on_limpiar_rig = limpiar_rig
-        if verificar_escena:
-            self.on_verificar_escena = verificar_escena
-        
-        print("✅ Callbacks conectados a la UI")
+        if crear_rig: self.on_crear_rig = crear_rig
+        if ajustar_rig: self.on_ajustar_rig = ajustar_rig
+        if limpiar_rig: self.on_limpiar_rig = limpiar_rig
+        if verificar_escena: self.on_verificar_escena = verificar_escena
     
     def mostrar_mensaje_estado(self, titulo, mensaje, tipo="info"):
-        """Muestra un mensaje de estado en la UI"""
-        colores = {
-            "info": (0.2, 0.5, 0.8),
-            "exito": (0.3, 0.7, 0.3),
-            "error": (0.8, 0.3, 0.3),
-            "advertencia": (0.8, 0.6, 0.2)
-        }
-        
-        bgc = colores.get(tipo, (0.5, 0.5, 0.5))
-        
-        cmds.confirmDialog(
-            title=titulo,
-            message=mensaje,
-            button=["OK"],
-            backgroundColor=bgc
-        )
+        """Muestra un mensaje de estado en la UI usando inViewMessage para consistencia"""
+        exito = tipo == "exito"
+        self.show_message(f"{titulo}: {mensaje}", success=exito)
+        # Fallback a dialogo si es error critico
+        if tipo == "error":
+            cmds.confirmDialog(title=titulo, message=mensaje, button=["OK"], icon="critical")
 
 
 # ============================================================================
-# FUNCIONES DE INTEGRACIÓN CON EL SISTEMA DE RIG
+# FUNCIONES DE INTEGRACIÓN (Lógica Original Mantenida)
 # ============================================================================
 
 def crear_ui_integrada():
@@ -217,71 +204,44 @@ def crear_ui_integrada():
     
     try:
         # Importar e integrar con el sistema de rig
-        from carro_rig import crear_rig_carro, limpiar_rig_existente
+        # NOTA: Asegúrate que estos archivos existan en tu carpeta
+        from rig_carros import crear_rig_carro, limpiar_rig_existente
         from carro_rig_utils import buscar_objetos_escena_filtrado
         
-        # Definir funciones callback
         def verificar_escena():
-            """Verifica el estado de la escena"""
             try:
                 chasis, ruedas, ejes = buscar_objetos_escena_filtrado()
                 
-                mensaje = f"""
-📊 DIAGNÓSTICO DE ESCENA:
-
-✅ Chasis encontrado: {chasis if chasis else '❌ NO ENCONTRADO'}
-✅ Ruedas encontradas: {len(ruedas)}/4
-✅ Ejes encontrados: {len(ejes)}/2
-
-📝 Nombres de ruedas:
-"""
-                for rueda in ruedas:
-                    mensaje += f"   - {rueda}\n"
-                
-                for eje in ejes:
-                    mensaje += f"   - {eje}\n"
-                
-                if not chasis:
-                    mensaje += "\n❌ PROBLEMAS:\n- No se encontró el chasis 'axioma_carro'"
-                    ui.mostrar_mensaje_estado("Diagnóstico - Problemas", mensaje, "error")
+                # Resumen simple para inViewMessage
+                if chasis and len(ruedas) >= 4:
+                    ui.mostrar_mensaje_estado("Escena OK", f"Chasis y {len(ruedas)} ruedas listos", "exito")
                 else:
-                    ui.mostrar_mensaje_estado("Diagnóstico - Escena OK", mensaje, "exito")
+                    ui.mostrar_mensaje_estado("Faltan Objetos", "Revisa Nombres (axioma_carro)", "error")
                     
+                # Detalle en consola
+                print(f"Diagnostico: Chasis={chasis}, Ruedas={len(ruedas)}")
+
             except Exception as e:
-                ui.mostrar_mensaje_estado("Error en Diagnóstico", f"❌ Error: {str(e)}", "error")
+                ui.mostrar_mensaje_estado("Error", str(e), "error")
         
         def crear_rig():
-            """Crea el rig completo"""
             try:
-                resultado = crear_rig_carro()
-                if resultado:
-                    ui.mostrar_mensaje_estado("✅ Éxito", "Rig creado exitosamente", "exito")
-                else:
-                    ui.mostrar_mensaje_estado("❌ Error", "Falló la creación del rig", "error")
+                res = crear_rig_carro()
+                if res: ui.mostrar_mensaje_estado("Rig Creado", "Sistema listo para animar", "exito")
+                else: ui.mostrar_mensaje_estado("Fallo", "No se pudo crear el rig", "error")
             except Exception as e:
-                ui.mostrar_mensaje_estado("❌ Error Crítico", f"Error: {str(e)}", "error")
+                ui.mostrar_mensaje_estado("Error Critico", str(e), "error")
         
         def limpiar_rig():
-            """Limpia el rig existente"""
             try:
-                resultado = limpiar_rig_existente()
-                ui.mostrar_mensaje_estado(
-                    "🗑️ Limpieza Completada", 
-                    f"Se eliminaron {resultado} elementos del rig", 
-                    "info"
-                )
+                res = limpiar_rig_existente()
+                ui.mostrar_mensaje_estado("Limpieza", "Rig eliminado correctamente", "info")
             except Exception as e:
-                ui.mostrar_mensaje_estado("❌ Error", f"Error al limpiar: {str(e)}", "error")
+                ui.mostrar_mensaje_estado("Error", str(e), "error")
         
         def ajustar_rig():
-            """Función para ajustar rig existente (placeholder)"""
-            ui.mostrar_mensaje_estado(
-                "🔧 Función en Desarrollo", 
-                "La función de ajuste de rig está en desarrollo", 
-                "advertencia"
-            )
+            ui.mostrar_mensaje_estado("En desarrollo", "Funcion ajustar pendiente", "info")
         
-        # Conectar callbacks
         ui.conectar_callbacks(
             crear_rig=crear_rig,
             ajustar_rig=ajustar_rig,
@@ -289,41 +249,18 @@ def crear_ui_integrada():
             verificar_escena=verificar_escena
         )
         
-        print("✅ UI integrada con sistema de rig")
-        
     except ImportError as e:
-        print(f"⚠️ No se pudo integrar con el sistema de rig: {e}")
-        ui.mostrar_mensaje_estado(
-            "⚠️ Sistema Incompleto", 
-            "El sistema de rig no está disponible\n\nUsando UI en modo standalone", 
-            "advertencia"
-        )
+        print(f"⚠️ Modo Standalone (Sin backend): {e}")
     
     return ui
 
-
 def mostrar_ui_standalone():
-    """Mostrar UI de forma independiente (sin integración)"""
     ui = CarroRigUI()
     ui.mostrar_interfaz_principal()
     return ui
 
-
-def mostrar_ui_completa():
-    """Muestra la UI completa integrada con el sistema de rig"""
-    ui = crear_ui_integrada()
-    ui.mostrar_interfaz_principal()
-    return ui
-
-
-# ============================================================================
-# EJECUCIÓN DIRECTA
-# ============================================================================
-
 if __name__ == "__main__":
-    # Cuando se ejecuta directamente, usar modo integrado si está disponible
     try:
-        mostrar_ui_completa()
-    except Exception as e:
-        print(f"⚠️ Falló UI integrada, usando standalone: {e}")
         mostrar_ui_standalone()
+    except Exception as e:
+        print(f"Error: {e}")

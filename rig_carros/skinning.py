@@ -7,24 +7,26 @@ class ModuloSkinning:
         self.core = core
     
     def aplicar_skinning(self, chasis, ruedas, ejes):
-        """Aplica skinning a toda la geometría"""
-        print("🎨 Aplicando skinning...")
+        print("🎨 Aplicando skinning (Sin Techo)...")
         
         try:
-            # Skinning del chasis
+            # 1. Skinning base
             skin_cluster = self._skin_chasis(chasis)
-            
-            # Skinning de ruedas
             self._skin_ruedas(ruedas)
-            
-            # Skinning de ejes
             self._skin_ejes(ejes)
             
-            # Influencia del joint_10
             if skin_cluster:
-                self._aplicar_influencia_joint_10(skin_cluster, chasis)
+                # 4. AJUSTES DE PESOS RÍGIDOS
+                
+                # --- A. FRENTE RÍGIDO (JOINT 2) ---
+                self._aplicar_influencia_joint_2(skin_cluster, chasis)
+
+                # --- B. ATRÁS RÍGIDO (JOINT 4) ---
+                self._aplicar_influencia_joint_4(skin_cluster, chasis)
+                
+                # NOTA: Se eliminó la influencia del Joint 10 (Techo)
             
-            print("✅ Skinning aplicado")
+            print("✅ Skinning aplicado correctamente")
             return True
             
         except Exception as e:
@@ -32,122 +34,59 @@ class ModuloSkinning:
             return False
     
     def _skin_chasis(self, chasis):
-        """Aplica skinning al chasis"""
-        if not (chasis and cmds.objExists(chasis)):
-            return None
-            
+        if not (chasis and cmds.objExists(chasis)): return None
+        # Buscar joints disponibles. Como el 10 no se creó, el rango buscará hasta el 9 o saltará si no existe.
         joints_skin = [f"joint_{i}" for i in range(1, 11) if cmds.objExists(f"joint_{i}")]
+        
         cmds.select(joints_skin + [chasis], r=True)
-        
-        skin_cluster = cmds.skinCluster(toSelectedBones=True, name=f"{chasis}_skinCluster")[0]
-        
-        # Limitar influencia del joint_1
-        if cmds.objExists("joint_1"):
-            self._limitar_influencia_joint1(skin_cluster, chasis)
-        
-        print(f"  ✅ Chasis: {chasis}")
+        skin_cluster = cmds.skinCluster(toSelectedBones=True, name=f"{chasis}_skinCluster", maximumInfluences=3)[0]
         return skin_cluster
-    
-    def _limitar_influencia_joint1(self, skin_cluster, chasis):
-        """Limita influencia del joint_1"""
-        print("🎯 Ajustando influencia del joint_1...")
+
+    def _aplicar_influencia_joint_2(self, skin_cluster, chasis):
+        if not cmds.objExists("joint_2"): return
+        print("🎯 Ajustando vértices DELANTEROS (Joint 2)...")
         
-        joint1_vtx = {4, 5, 6, 7, 24, 26, 32, 34}
-        vtx_total = cmds.polyEvaluate(chasis, vertex=True)
+        listas_vtx = [range(0, 4), range(8, 14), range(20, 24), range(28, 32)]
         
-        for v in range(vtx_total):
-            peso = 1.0 if v in joint1_vtx else 0.0
-            try:
-                cmds.skinPercent(skin_cluster, f"{chasis}.vtx[{v}]", transformValue=[("joint_1", peso)])
-            except: continue
+        for r in listas_vtx:
+            for v in r:
+                try:
+                    cmds.skinPercent(skin_cluster, f"{chasis}.vtx[{v}]", transformValue=[("joint_2", 1.0)])
+                except: pass
+        print("✅ Frente rígido aplicado.")
+
+    def _aplicar_influencia_joint_4(self, skin_cluster, chasis):
+        if not cmds.objExists("joint_4"): return
+        print("🎯 Ajustando vértices TRASEROS (Joint 4)...")
         
-        print("✅ Influencia limitada de joint_1")
-    
+        listas_vtx = [range(4, 8), range(14, 20), range(24, 28), range(32, 36)]
+        
+        for r in listas_vtx:
+            for v in r:
+                try:
+                    cmds.skinPercent(skin_cluster, f"{chasis}.vtx[{v}]", transformValue=[("joint_4", 1.0)])
+                except: pass
+        print("✅ Atrás rígido aplicado.")
+
     def _skin_ruedas(self, ruedas):
-        """Aplica skinning a ruedas"""
         rueda_joint_map = {
-            "rueda_delantera_der": "joint_6",
-            "rueda_delantera_izq": "joint_7", 
-            "rueda_trasera_izq": "joint_8",
-            "rueda_trasera_der": "joint_9"
+            "rueda_delantera_der": "joint_6", "rueda_delantera_izq": "joint_7", 
+            "rueda_trasera_izq": "joint_8", "rueda_trasera_der": "joint_9"
         }
-        
-        for rueda_obj in ruedas:
-            for nombre_rueda, joint in rueda_joint_map.items():
-                if nombre_rueda.lower() in rueda_obj.lower() and cmds.objExists(joint):
-                    cmds.select([joint, rueda_obj], r=True)
-                    cmds.skinCluster(toSelectedBones=True, name=f"{rueda_obj}_skinCluster")
-                    print(f"  ✅ Rueda: {rueda_obj} -> {joint}")
-                    break
-    
+        for r in ruedas:
+            for n, j in rueda_joint_map.items():
+                if n in r.lower() and cmds.objExists(j):
+                    cmds.select([j, r], r=True)
+                    cmds.skinCluster(toSelectedBones=True, name=f"{r}_skinCluster")
+
     def _skin_ejes(self, ejes):
-        """Aplica skinning a ejes con influencia de ruedas"""
         eje_config = {
-            "delantero": {"joints": ["joint_2", "joint_6", "joint_7"], "label": "Delantero"},
-            "trasero": {"joints": ["joint_4", "joint_8", "joint_9"], "label": "Trasero"}
+            "delantero": ["joint_2", "joint_6", "joint_7"],
+            "trasero": ["joint_4", "joint_8", "joint_9"]
         }
-        
-        for eje_obj in ejes:
-            for key, config in eje_config.items():
-                if key in eje_obj.lower():
-                    joints_validos = [j for j in config["joints"] if cmds.objExists(j)]
-                    
-                    if joints_validos:
-                        cmds.select(joints_validos + [eje_obj], r=True)
-                        skin_cluster = cmds.skinCluster(toSelectedBones=True, name=f"{eje_obj}_skinCluster")[0]
-                        self._ajustar_pesos_eje(eje_obj, skin_cluster, joints_validos)
-                        print(f"  ✅ Eje {config['label']}: {eje_obj}")
-                    break
-    
-    def _aplicar_influencia_joint_10(self, skin_cluster, chasis):
-        """Aplica influencia del joint_10"""
-        if not cmds.objExists("joint_10"):
-            return
-            
-        print("🎯 Aplicando influencia al joint_10...")
-        
-        vtx_ranges = [range(0, 8), range(12, 16), range(20, 36)]
-        vtx_influencia = []
-        for vrange in vtx_ranges:
-            vtx_influencia.extend(vrange)
-        
-        joint1_vtx = {4, 5, 6, 7, 24, 26, 32, 34}
-        vtx_aplicar = [v for v in vtx_influencia if v not in joint1_vtx]
-        
-        peso = 0.42
-        total_v = cmds.polyEvaluate(chasis, vertex=True)
-        
-        for v in vtx_aplicar:
-            if v < total_v:
-                try:
-                    cmds.skinPercent(skin_cluster, f"{chasis}.vtx[{v}]", transformValue=[("joint_10", peso)])
-                except: pass
-        
-        for v in joint1_vtx:
-            if v < total_v:
-                try:
-                    cmds.skinPercent(skin_cluster, f"{chasis}.vtx[{v}]", transformValue=[("joint_10", 0.0)])
-                except: pass
-        
-        print(f"🟦 Influencia joint_10 en {len(vtx_aplicar)} vértices")
-    
-    def _ajustar_pesos_eje(self, eje_obj, skin_cluster, joints):
-        """Ajusta pesos del eje para control de ruedas"""
-        try:
-            # Lógica compleja de ajuste de pesos (mantener original)
-            joint_eje = joints[0]
-            joint_rueda1 = joints[1] if len(joints) > 1 else None
-            joint_rueda2 = joints[2] if len(joints) > 2 else None
-            
-            es_delantero = "delantero" in eje_obj.lower()
-            
-            if not (joint_rueda1 and joint_rueda2):
-                return
-            
-            # ... (aquí va toda la lógica original de mapeo de caras y vértices)
-            # Por brevedad, mantengo la estructura básica
-            
-            print(f"    ✅ Pesos configurados para: {eje_obj}")
-            
-        except Exception as e:
-            print(f"    ⚠️ Error ajustando pesos: {e}")
+        for e in ejes:
+            target = eje_config["delantero"] if "delantero" in e.lower() else eje_config["trasero"]
+            valid = [j for j in target if cmds.objExists(j)]
+            if valid:
+                cmds.select(valid + [e], r=True)
+                cmds.skinCluster(toSelectedBones=True, name=f"{e}_skinCluster")

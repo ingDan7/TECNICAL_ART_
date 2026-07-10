@@ -112,22 +112,28 @@ def renderizar_escena(cam_name="camera_render"):
     print("Render ejecutado en Render View.")
 
 
-
 def guardar_render(nombre="render_output"):
-    # Ruta al escritorio del usuario
-    escritorio = os.path.join(os.path.expanduser("~"), "Desktop")
-    ruta_salida = os.path.join(escritorio, f"{nombre}.png")
+    """
+    Guarda la imagen que está ACTUALMENTE en el Render View.
+    No renderiza de nuevo.
+    """
+    # 1. Definir la ruta
+    escritorio = os.path.join(os.path.expanduser("~"), "Escritorio")
+    ruta_salida = os.path.join(escritorio, f"{nombre}.jpg") # Asegúrate que la extensión coincida con el formato
 
-    # Renderizar el frame actual en el Render View
-    cmds.render()
+    # 2. Verificar si la ventana de render existe
+    editor = "renderView"
+    if not cmds.window("renderViewWindow", exists=True) and not cmds.control(editor, exists=True):
+        cmds.warning("⚠️ La ventana de Render View no está abierta. Renderiza primero.")
+        return
 
-    # Guardar la imagen desde el Render View
-    # "renderView" es el editor por defecto
-    cmds.renderWindowEditor("renderView",
-                            e=True,
-                            writeImage=ruta_salida)
+    try:
+        # writeImage guarda lo que está en el buffer del editor
+        cmds.renderWindowEditor(editor, e=True, writeImage=ruta_salida)
+        print(f"💾 Imagen guardada exitosamente en: {ruta_salida}")
+    except Exception as e:
+        cmds.warning(f"❌ Error al guardar la imagen: {e}")
 
-    print(f"Render guardado en: {ruta_salida}")
     return ruta_salida
 
 def crear_spot_lights():
@@ -165,8 +171,6 @@ def crear_spot_lights():
     print("✅ Spot lights creados correctamente.")
 
 
-
-
 def ejecutar_render():
     cambiar_motor_render()
     renderizar_escena()
@@ -174,3 +178,5 @@ def ejecutar_render():
 
 # Llamada principal
 ejecutar_render()
+
+
